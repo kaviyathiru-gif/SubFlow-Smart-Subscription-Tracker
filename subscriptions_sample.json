@@ -1,0 +1,8 @@
+[
+  { "name": "Netflix", "plan": "Standard 1080p", "category": "Streaming", "cycle": "Monthly", "amount": 499, "paymentMethod": "UPI AutoPay", "active": true },
+  { "name": "GitHub Copilot", "plan": "Individual", "category": "Cloud & Dev", "cycle": "Monthly", "amount": 850, "paymentMethod": "HDFC Credit Card", "active": true },
+  { "name": "Spotify", "plan": "Duo Plan", "category": "Music", "cycle": "Monthly", "amount": 149, "paymentMethod": "UPI AutoPay", "active": true },
+  { "name": "Google One", "plan": "200 GB Storage", "category": "Cloud & Dev", "cycle": "Yearly", "amount": 2100, "paymentMethod": "ICICI Debit Card", "active": true },
+  { "name": "Notion", "plan": "Plus Workspace", "category": "Productivity", "cycle": "Monthly", "amount": 690, "paymentMethod": "HDFC Credit Card", "active": true },
+  { "name": "Cult.fit", "plan": "Pro Gym Pass", "category": "Health & Fitness", "cycle": "Quarterly", "amount": 3600, "paymentMethod": "UPI AutoPay", "active": true }
+]

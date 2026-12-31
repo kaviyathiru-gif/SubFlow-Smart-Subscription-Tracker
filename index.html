@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubFlow — Smart Subscription Tracker</title>
+  <style>
+    :root {
+      --indigo-50: #eef2ff;
+      --indigo-100: #e0e7ff;
+      --indigo-200: #c7d2fe;
+      --indigo-500: #6366f1;
+      --indigo-600: #4f46e5;
+      --indigo-700: #4338ca;
+      --indigo-950: #1e1b4b;
+      --violet-500: #8b5cf6;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-500: #64748b;
+      --slate-700: #334155;
+      --slate-900: #0f172a;
+      --emerald-50: #ecfdf5;
+      --emerald-700: #047857;
+      --amber-50: #fffbeb;
+      --amber-700: #b45309;
+      --rose-50: #fff1f2;
+      --rose-600: #e11d48;
+      --radius: 13px;
+      --shadow: 0 6px 20px rgba(30, 27, 75, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 8% 10%, rgba(199, 210, 254, 0.55), transparent 36%),
+        linear-gradient(180deg, #f5f7ff 0%, #f8fafc 100%);
+      color: var(--slate-900);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(90deg, var(--indigo-950) 0%, #2e2873 100%);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--violet-500);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--indigo-500), var(--violet-500));
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.45);
+    }
+
+    .brand h1 { margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 0.78rem; color: var(--indigo-200); }
+
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      border: 1.5px solid transparent;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.14s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--indigo-500), var(--violet-500));
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .btn-dark {
+      background: var(--indigo-600);
+      color: #fff;
+    }
+    .btn-dark:hover { background: var(--indigo-700); }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--slate-700);
+      border-color: var(--slate-300);
+    }
+    .btn-outline:hover { background: var(--indigo-50); border-color: var(--indigo-200); }
+
+    .btn-header-outline {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .btn-header-outline:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .btn-sm { padding: 5px 9px; font-size: 0.74rem; }
+
+    .btn-danger {
+      background: var(--rose-50);
+      color: var(--rose-600);
+      border-color: #fecdd3;
+    }
+    .btn-danger:hover { background: #ffe4e6; }
+
+    /* Layout */
+    .container {
+      max-width: 1360px;
+      margin: 20px auto;
+      padding: 0 20px;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--indigo-100);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--indigo-600);
+    }
+    .kpi-card.violet { border-left-color: var(--violet-500); }
+    .kpi-card.amber { border-left-color: var(--amber-700); }
+    .kpi-card.emerald { border-left-color: var(--emerald-700); }
+    .kpi-card.slate { border-left-color: var(--slate-500); }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--slate-500);
+    }
+    .kpi-value {
+      margin-top: 4px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--indigo-950);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-note { margin-top: 2px; font-size: 0.73rem; color: var(--slate-500); }
+
+    /* Upcoming Strip */
+    .upcoming-section {
+      margin-bottom: 18px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--indigo-950);
+    }
+    .upcoming-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .due-card {
+      background: #fff;
+      border: 1px solid var(--indigo-100);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .due-card.urgent { border-color: #fde68a; background: #fffef5; }
+    .due-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .due-name { font-weight: 800; font-size: 0.9rem; color: var(--indigo-950); }
+    .due-meta { font-size: 0.75rem; color: var(--slate-500); }
+    .due-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+    .due-price { font-weight: 800; font-size: 1rem; color: var(--indigo-700); font-variant-numeric: tabular-nums; }
+
+    /* Panel & Tabs */
+    .panel {
+      background: #fff;
+      border: 1px solid var(--indigo-100);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 10px 16px 0;
+      border-bottom: 1px solid var(--indigo-100);
+      background: var(--indigo-50);
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--slate-500);
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 10px 14px;
+      border-bottom: 2.5px solid transparent;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--indigo-700);
+      border-bottom-color: var(--indigo-600);
+      background: #fff;
+      border-radius: 8px 8px 0 0;
+    }
+    .tab-panel { display: none; padding: 16px; }
+    .tab-panel.active { display: block; }
+
+    /* Filters */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .toolbar input[type="search"],
+    .toolbar select {
+      border: 1.5px solid var(--slate-300);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.83rem;
+      background: #fff;
+      color: var(--slate-900);
+    }
+    .toolbar input[type="search"] { flex: 1; min-width: 210px; }
+    .right-tools { margin-left: auto; display: flex; gap: 8px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid var(--slate-200); text-align: left; vertical-align: middle; }
+    th {
+      background: var(--slate-50);
+      color: var(--slate-700);
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--indigo-700); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr:hover { background: var(--indigo-50); }
+    tbody tr.paused-row { opacity: 0.62; }
+
+    .svc-name { font-weight: 700; color: var(--indigo-950); }
+    .svc-meta { font-size: 0.74rem; color: var(--slate-500); margin-top: 2px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-active { background: var(--emerald-50); color: var(--emerald-700); border: 1px solid #a7f3d0; }
+    .badge-soon { background: var(--amber-50); color: var(--amber-700); border: 1px solid #fde68a; }
+    .badge-overdue { background: var(--rose-50); color: var(--rose-600); border: 1px solid #fecdd3; }
+    .badge-paused { background: var(--slate-100); color: var(--slate-500); border: 1px solid var(--slate-300); }
+    .badge-cat { background: var(--indigo-50); color: var(--indigo-700); border: 1px solid var(--indigo-200); }
+
+    .row-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+
+    /* Category Spend Bars */
+    .bar-list { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+    .bar-row { display: grid; grid-template-columns: 150px 1fr 110px; gap: 12px; align-items: center; }
+    .bar-label { font-size: 0.84rem; font-weight: 700; color: var(--indigo-950); }
+    .bar-track { height: 14px; background: var(--indigo-100); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--indigo-600), var(--violet-500)); border-radius: 999px; transition: width 0.3s ease; }
+    .bar-val { text-align: right; font-weight: 800; font-size: 0.84rem; color: var(--indigo-700); font-variant-numeric: tabular-nums; }
+
+    .empty-state { text-align: center; padding: 30px 16px; color: var(--slate-500); font-size: 0.9rem; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 20px 50px rgba(30, 27, 75, 0.28);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      background: var(--indigo-950);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { margin: 0; font-size: 1rem; }
+    .close-btn { background: transparent; border: 0; color: #fff; font-size: 1.35rem; cursor: pointer; }
+
+    .modal-body {
+      padding: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 0.75rem; font-weight: 700; color: var(--slate-700); }
+    .form-field input, .form-field select {
+      border: 1.5px solid var(--slate-300);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--slate-50);
+      border-top: 1px solid var(--slate-200);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .footer {
+      max-width: 1360px;
+      margin: 18px auto 28px;
+      padding: 0 20px;
+      text-align: center;
+      font-size: 0.77rem;
+      color: var(--slate-500);
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .upcoming-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .kpi-grid, .upcoming-grid { grid-template-columns: 1fr; }
+      .modal-body { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 110px 1fr 85px; }
+      .container { padding: 0 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">SF</div>
+      <div>
+        <h1>SubFlow &mdash; Smart Subscription Tracker</h1>
+        <p>Organise Recurring Services, Billing Schedules &amp; Renewal Workflows</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="exportCsvBtn" class="btn btn-header-outline">Export CSV</button>
+      <button id="openAddBtn" class="btn btn-primary">+ Add Subscription</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Row -->
+    <section class="kpi-grid" aria-label="Subscription Metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Monthly Spend</div>
+        <div id="kpiMonthly" class="kpi-value">&#8377;0</div>
+        <div class="kpi-note">Active normalized rate</div>
+      </div>
+      <div class="kpi-card violet">
+        <div class="kpi-label">Projected Yearly</div>
+        <div id="kpiYearly" class="kpi-value">&#8377;0</div>
+        <div class="kpi-note">12-month forecast</div>
+      </div>
+      <div class="kpi-card emerald">
+        <div class="kpi-label">Active Services</div>
+        <div id="kpiActive" class="kpi-value">0</div>
+        <div class="kpi-note">Auto-renewing plans</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Due Within 7 Days</div>
+        <div id="kpiSoon" class="kpi-value">0</div>
+        <div class="kpi-note">Upcoming commitments</div>
+      </div>
+      <div class="kpi-card slate">
+        <div class="kpi-label">Paused / Cancelled</div>
+        <div id="kpiPaused" class="kpi-value">0</div>
+        <div class="kpi-note">On hold</div>
+      </div>
+    </section>
+
+    <!-- Upcoming Renewals Strip -->
+    <section class="upcoming-section">
+      <div class="section-head">
+        <h2>Next Upcoming Renewals</h2>
+        <span style="font-size:0.78rem;color:var(--slate-500);">Click &ldquo;Mark Paid&rdquo; to roll the billing date forward automatically</span>
+      </div>
+      <div id="upcomingGrid" class="upcoming-grid"></div>
+    </section>
+
+    <!-- Main Tabbed Panel -->
+    <section class="panel">
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="listTab">All Subscriptions</button>
+        <button class="tab-btn" data-tab="breakdownTab">Category Spend</button>
+        <button class="tab-btn" data-tab="logTab">Renewal &amp; Activity Log</button>
+      </div>
+
+      <!-- Subscriptions Tab -->
+      <div id="listTab" class="tab-panel active">
+        <div class="toolbar">
+          <input id="searchInput" type="search" placeholder="Search service, plan, or payment method..." />
+          <select id="categoryFilter" aria-label="Filter by category">
+            <option value="ALL">All Categories</option>
+            <option value="Streaming">Streaming</option>
+            <option value="Productivity">Productivity</option>
+            <option value="Cloud &amp; Dev">Cloud &amp; Dev</option>
+            <option value="Music">Music</option>
+            <option value="Health &amp; Fitness">Health &amp; Fitness</option>
+            <option value="Utilities">Utilities</option>
+          </select>
+          <select id="statusFilter" aria-label="Filter by status">
+            <option value="ALL">All Statuses</option>
+            <option value="ACTIVE">Active</option>
+            <option value="SOON">Due &le; 7 days</option>
+            <option value="PAUSED">Paused</option>
+          </select>
+          <div class="right-tools">
+            <button id="resetDemoBtn" class="btn btn-outline btn-sm">Reset Sample Data</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="sortable" data-sort="name">Service &amp; Plan &#8645;</th>
+                <th>Category</th>
+                <th>Cycle</th>
+                <th class="num sortable" data-sort="amount">Amount &#8645;</th>
+                <th class="num">Monthly Eq.</th>
+                <th class="sortable" data-sort="date">Next Billing &#8645;</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="subBody"></tbody>
+          </table>
+          <div id="emptyState" class="empty-state" hidden>No subscriptions match your search or filter criteria.</div>
+        </div>
+      </div>
+
+      <!-- Category Breakdown Tab -->
+      <div id="breakdownTab" class="tab-panel">
+        <p style="margin:0 0 14px;font-size:0.84rem;color:var(--slate-500);">Normalized monthly spending across active recurring categories.</p>
+        <div id="barList" class="bar-list"></div>
+      </div>
+
+      <!-- Activity Log Tab -->
+      <div id="logTab" class="tab-panel">
+        <div class="toolbar">
+          <span style="font-size:0.84rem;font-weight:700;color:var(--slate-700);">Workflow history of renewals marked paid, schedule changes, and pauses.</span>
+          <div class="right-tools">
+            <button id="clearLogBtn" class="btn btn-outline btn-sm">Clear Log</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Event</th>
+                <th>Service</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Modal -->
+  <div id="subModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form id="subForm" class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Subscription</h3>
+        <button type="button" id="closeModalBtn" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editId" />
+        <div class="form-field full">
+          <label for="subName">Service Name *</label>
+          <input id="subName" required placeholder="e.g. Netflix, GitHub Pro, Spotify" />
+        </div>
+        <div class="form-field">
+          <label for="subPlan">Plan Tier</label>
+          <input id="subPlan" placeholder="e.g. Standard, Pro, Family" />
+        </div>
+        <div class="form-field">
+          <label for="subCategory">Category</label>
+          <select id="subCategory">
+            <option>Streaming</option>
+            <option>Productivity</option>
+            <option>Cloud &amp; Dev</option>
+            <option>Music</option>
+            <option>Health &amp; Fitness</option>
+            <option>Utilities</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="subAmount">Billing Amount (&#8377;) *</label>
+          <input id="subAmount" type="number" min="0" step="0.01" required value="499" />
+        </div>
+        <div class="form-field">
+          <label for="subCycle">Billing Cycle</label>
+          <select id="subCycle">
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+            <option value="Yearly">Yearly</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="subNextDate">Next Billing Date *</label>
+          <input id="subNextDate" type="date" required />
+        </div>
+        <div class="form-field">
+          <label for="subMethod">Payment Method</label>
+          <input id="subMethod" placeholder="e.g. UPI AutoPay, HDFC Card" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancelModalBtn" class="btn btn-outline">Cancel</button>
+        <button type="submit" class="btn btn-dark">Save Subscription</button>
+      </div>
+    </form>
+  </div>
+
+  <footer class="footer">
+    SubFlow &bull; Smart Subscription Tracker &bull; Self-contained HTML5 / CSS3 / JS with <code>localStorage</code> Persistence
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORE_KEY = "subflow_subscriptions_v1";
+      const LOG_KEY = "subflow_activity_v1";
+
+      function offsetDate(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return d.toISOString().slice(0, 10);
+      }
+
+      const SEED = [
+        { id: "s1", name: "Netflix", plan: "Standard 1080p", category: "Streaming", cycle: "Monthly", amount: 499, nextDate: offsetDate(2), method: "UPI AutoPay", active: true },
+        { id: "s2", name: "GitHub Copilot", plan: "Individual", category: "Cloud & Dev", cycle: "Monthly", amount: 850, nextDate: offsetDate(5), method: "HDFC Credit Card", active: true },
+        { id: "s3", name: "Spotify", plan: "Duo Plan", category: "Music", cycle: "Monthly", amount: 149, nextDate: offsetDate(11), method: "UPI AutoPay", active: true },
+        { id: "s4", name: "Google One", plan: "200 GB Storage", category: "Cloud & Dev", cycle: "Yearly", amount: 2100, nextDate: offsetDate(46), method: "ICICI Debit Card", active: true },
+        { id: "s5", name: "Notion", plan: "Plus Workspace", category: "Productivity", cycle: "Monthly", amount: 690, nextDate: offsetDate(18), method: "HDFC Credit Card", active: true },
+        { id: "s6", name: "Cult.fit", plan: "Pro Gym Pass", category: "Health & Fitness", cycle: "Quarterly", amount: 3600, nextDate: offsetDate(6), method: "UPI AutoPay", active: true },
+        { id: "s7", name: "Amazon Prime", plan: "Annual Member", category: "Streaming", cycle: "Yearly", amount: 1499, nextDate: offsetDate(140), method: "ICICI Debit Card", active: true },
+        { id: "s8", name: "Adobe Creative Cloud", plan: "Photography", category: "Productivity", cycle: "Monthly", amount: 899, nextDate: offsetDate(24), method: "HDFC Credit Card", active: false },
+      ];
+
+      let subs = load(STORE_KEY) || SEED.map((x) => ({ ...x }));
+      let logs = load(LOG_KEY) || [
+        { ts: new Date().toLocaleString(), event: "INIT", service: "Sample Portfolio", detail: "Loaded 8 recurring subscription records." }
+      ];
+      let sortState = { key: "date", dir: 1 };
+
+      function load(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) { return null; }
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(subs));
+          localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+        } catch (_) { /* ignore */ }
+      }
+
+      function addLog(event, service, detail) {
+        logs.unshift({ ts: new Date().toLocaleString(), event, service, detail });
+        if (logs.length > 80) logs.pop();
+        save();
+        renderLogs();
+      }
+
+      function monthlyEq(s) {
+        const amt = Number(s.amount) || 0;
+        if (s.cycle === "Yearly") return amt / 12;
+        if (s.cycle === "Quarterly") return amt / 3;
+        return amt;
+      }
+
+      function daysUntil(dateStr) {
+        const target = new Date(dateStr + "T00:00:00");
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        return Math.round((target - now) / 86400000);
+      }
+
+      function advanceDate(dateStr, cycle) {
+        const d = new Date(dateStr + "T00:00:00");
+        if (cycle === "Yearly") d.setFullYear(d.getFullYear() + 1);
+        else if (cycle === "Quarterly") d.setMonth(d.getMonth() + 3);
+        else d.setMonth(d.getMonth() + 1);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function fmtINR(n) {
+        return "₹" + Math.round(n).toLocaleString("en-IN");
+      }
+
+      function renderKPIs() {
+        const activeSubs = subs.filter((s) => s.active);
+        const monthlyTotal = activeSubs.reduce((sum, s) => sum + monthlyEq(s), 0);
+        const soonCount = activeSubs.filter((s) => daysUntil(s.nextDate) <= 7).length;
+        const pausedCount = subs.length - activeSubs.length;
+
+        document.getElementById("kpiMonthly").textContent = fmtINR(monthlyTotal);
+        document.getElementById("kpiYearly").textContent = fmtINR(monthlyTotal * 12);
+        document.getElementById("kpiActive").textContent = String(activeSubs.length);
+        document.getElementById("kpiSoon").textContent = String(soonCount);
+        document.getElementById("kpiPaused").textContent = String(pausedCount);
+      }
+
+      function renderUpcoming() {
+        const grid = document.getElementById("upcomingGrid");
+        const nextFour = subs
+          .filter((s) => s.active)
+          .sort((a, b) => a.nextDate.localeCompare(b.nextDate))
+          .slice(0, 4);
+
+        if (nextFour.length === 0) {
+          grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;background:#fff;border-radius:12px;">No active upcoming renewals.</div>`;
+          return;
+        }
+
+        grid.innerHTML = nextFour.map((s) => {
+          const d = daysUntil(s.nextDate);
+          const label = d < 0 ? `Overdue ${Math.abs(d)}d` : d === 0 ? "Due Today" : `In ${d}d`;
+          const badgeCls = d < 0 ? "badge-overdue" : d <= 7 ? "badge-soon" : "badge-active";
+          return `
+            <div class="due-card ${d <= 7 ? "urgent" : ""}">
+              <div class="due-top">
+                <div>
+                  <div class="due-name">${esc(s.name)}</div>
+                  <div class="due-meta">${esc(s.plan || s.category)} &bull; ${esc(s.nextDate)}</div>
+                </div>
+                <span class="badge ${badgeCls}">${label}</span>
+              </div>
+              <div class="due-bottom">
+                <span class="due-price">${fmtINR(s.amount)}</span>
+                <button class="btn btn-dark btn-sm" data-act="paid" data-id="${esc(s.id)}">Mark Paid</button>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      function renderTable() {
+        const q = document.getElementById("searchInput").value.trim().toLowerCase();
+        const cat = document.getElementById("categoryFilter").value;
+        const st = document.getElementById("statusFilter").value;
+
+        const rows = subs
+          .filter((s) => {
+            if (cat !== "ALL" && s.category !== cat) return false;
+            if (st === "ACTIVE" && !s.active) return false;
+            if (st === "PAUSED" && s.active) return false;
+            if (st === "SOON" && (!s.active || daysUntil(s.nextDate) > 7)) return false;
+            if (!q) return true;
+            return (
+              s.name.toLowerCase().includes(q) ||
+              (s.plan || "").toLowerCase().includes(q) ||
+              (s.method || "").toLowerCase().includes(q)
+            );
+          })
+          .sort((a, b) => {
+            if (sortState.key === "amount") return (a.amount - b.amount) * sortState.dir;
+            if (sortState.key === "name") return a.name.localeCompare(b.name) * sortState.dir;
+            return a.nextDate.localeCompare(b.nextDate) * sortState.dir;
+          });
+
+        const body = document.getElementById("subBody");
+        const empty = document.getElementById("emptyState");
+        body.innerHTML = "";
+        empty.hidden = rows.length > 0;
+
+        for (const s of rows) {
+          const d = daysUntil(s.nextDate);
+          let statusBadge = `<span class="badge badge-active">Active</span>`;
+          if (!s.active) statusBadge = `<span class="badge badge-paused">Paused</span>`;
+          else if (d < 0) statusBadge = `<span class="badge badge-overdue">Overdue</span>`;
+          else if (d <= 7) statusBadge = `<span class="badge badge-soon">Due in ${d}d</span>`;
+
+          const tr = document.createElement("tr");
+          if (!s.active) tr.className = "paused-row";
+          tr.innerHTML = `
+            <td>
+              <div class="svc-name">${esc(s.name)}</div>
+              <div class="svc-meta">${esc(s.plan || "Standard")}${s.method ? " • " + esc(s.method) : ""}</div>
+            </td>
+            <td><span class="badge badge-cat">${esc(s.category)}</span></td>
+            <td>${esc(s.cycle)}</td>
+            <td class="num">${fmtINR(s.amount)}</td>
+            <td class="num">${fmtINR(monthlyEq(s))}/mo</td>
+            <td>${esc(s.nextDate)}</td>
+            <td>${statusBadge}</td>
+            <td>
+              <div class="row-actions">
+                <button class="btn btn-outline btn-sm" data-act="toggle" data-id="${esc(s.id)}">${s.active ? "Pause" : "Resume"}</button>
+                <button class="btn btn-outline btn-sm" data-act="edit" data-id="${esc(s.id)}">Edit</button>
+                <button class="btn btn-danger btn-sm" data-act="del" data-id="${esc(s.id)}">Delete</button>
+              </div>
+            </td>
+          `;
+          body.appendChild(tr);
+        }
+
+        renderKPIs();
+        renderUpcoming();
+        renderBreakdown();
+      }
+
+      function renderBreakdown() {
+        const totals = {};
+        let maxVal = 0;
+        for (const s of subs) {
+          if (!s.active) continue;
+          const m = monthlyEq(s);
+          totals[s.category] = (totals[s.category] || 0) + m;
+          if (totals[s.category] > maxVal) maxVal = totals[s.category];
+        }
+        const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+        const list = document.getElementById("barList");
+        if (entries.length === 0) {
+          list.innerHTML = `<div class="empty-state">No active subscriptions to summarize.</div>`;
+          return;
+        }
+        list.innerHTML = entries.map(([cat, val]) => {
+          const pct = maxVal > 0 ? Math.max(4, Math.round((val / maxVal) * 100)) : 0;
+          return `
+            <div class="bar-row">
+              <div class="bar-label">${esc(cat)}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <div class="bar-val">${fmtINR(val)}/mo</div>
+            </div>`;
+        }).join("");
+      }
+
+      function renderLogs() {
+        document.getElementById("logBody").innerHTML = logs.map((l) => `
+          <tr>
+            <td>${esc(l.ts)}</td>
+            <td><strong>${esc(l.event)}</strong></td>
+            <td>${esc(l.service)}</td>
+            <td>${esc(l.detail)}</td>
+          </tr>`).join("");
+      }
+
+      // Modal
+      const modal = document.getElementById("subModal");
+      const form = document.getElementById("subForm");
+
+      function openModal(item = null) {
+        document.getElementById("modalTitle").textContent = item ? "Edit Subscription" : "Add Subscription";
+        document.getElementById("editId").value = item ? item.id : "";
+        document.getElementById("subName").value = item ? item.name : "";
+        document.getElementById("subPlan").value = item ? item.plan || "" : "";
+        document.getElementById("subCategory").value = item ? item.category : "Streaming";
+        document.getElementById("subAmount").value = item ? item.amount : 499;
+        document.getElementById("subCycle").value = item ? item.cycle : "Monthly";
+        document.getElementById("subNextDate").value = item ? item.nextDate : offsetDate(30);
+        document.getElementById("subMethod").value = item ? item.method || "" : "UPI AutoPay";
+        modal.classList.add("open");
+      }
+
+      function closeModal() { modal.classList.remove("open"); }
+
+      document.getElementById("openAddBtn").addEventListener("click", () => openModal(null));
+      document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+      document.getElementById("cancelModalBtn").addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("editId").value;
+        const existing = editId ? subs.find((s) => s.id === editId) : null;
+        const payload = {
+          id: editId || "s" + Date.now(),
+          name: document.getElementById("subName").value.trim(),
+          plan: document.getElementById("subPlan").value.trim(),
+          category: document.getElementById("subCategory").value,
+          amount: Math.max(0, Number(document.getElementById("subAmount").value)),
+          cycle: document.getElementById("subCycle").value,
+          nextDate: document.getElementById("subNextDate").value,
+          method: document.getElementById("subMethod").value.trim(),
+          active: existing ? existing.active : true,
+        };
+
+        if (editId) {
+          const idx = subs.findIndex((s) => s.id === editId);
+          if (idx !== -1) subs[idx] = payload;
+          addLog("EDIT", payload.name, `Updated ${payload.cycle} plan — ${fmtINR(payload.amount)}, next due ${payload.nextDate}`);
+        } else {
+          subs.unshift(payload);
+          addLog("ADD", payload.name, `Added ${payload.cycle} commitment (${fmtINR(payload.amount)})`);
+        }
+
+        save();
+        closeModal();
+        renderTable();
+      });
+
+      // Action delegation across table & upcoming cards
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-act]");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        const item = subs.find((s) => s.id === id);
+        if (!item) return;
+
+        if (act === "paid") {
+          const prev = item.nextDate;
+          item.nextDate = advanceDate(item.nextDate, item.cycle);
+          addLog("PAID", item.name, `Marked ${fmtINR(item.amount)} paid (${prev}) -> rolled forward to ${item.nextDate}`);
+        } else if (act === "toggle") {
+          item.active = !item.active;
+          addLog(item.active ? "RESUME" : "PAUSE", item.name, item.active ? "Subscription reactivated." : "Subscription paused.");
+        } else if (act === "edit") {
+          openModal(item);
+          return;
+        } else if (act === "del") {
+          subs = subs.filter((s) => s.id !== id);
+          addLog("DELETE", item.name, "Removed subscription record.");
+        }
+        save();
+        renderTable();
+      });
+
+      // Filters & Sort
+      ["searchInput", "categoryFilter", "statusFilter"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderTable);
+        document.getElementById(id).addEventListener("change", renderTable);
+      });
+
+      document.querySelectorAll("th.sortable").forEach((th) => {
+        th.addEventListener("click", () => {
+          const k = th.dataset.sort;
+          if (sortState.key === k) sortState.dir *= -1;
+          else sortState = { key: k, dir: 1 };
+          renderTable();
+        });
+      });
+
+      // CSV Export
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const headers = ["Service", "Plan", "Category", "Cycle", "Amount (INR)", "Monthly Eq", "Next Billing Date", "Payment Method", "Status"];
+        const lines = [headers.join(",")];
+        for (const s of subs) {
+          lines.push([
+            `"${s.name.replace(/"/g, '""')}"`, `"${(s.plan || "").replace(/"/g, '""')}"`,
+            s.category, s.cycle, s.amount, monthlyEq(s).toFixed(2), s.nextDate,
+            `"${(s.method || "").replace(/"/g, '""')}"`, s.active ? "Active" : "Paused"
+          ].join(","));
+        }
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "subflow_subscriptions.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+        addLog("EXPORT", "CSV Backup", `Exported ${subs.length} subscriptions.`);
+      });
+
+      document.getElementById("resetDemoBtn").addEventListener("click", () => {
+        subs = SEED.map((x) => ({ ...x }));
+        save();
+        addLog("RESET", "Sample Portfolio", "Restored default 8 subscriptions.");
+        renderTable();
+      });
+
+      document.getElementById("clearLogBtn").addEventListener("click", () => {
+        logs = [];
+        save();
+        renderLogs();
+      });
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      renderTable();
+      renderLogs();
+    })();
+  </script>
+</body>
+</html>
